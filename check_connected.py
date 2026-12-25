@@ -165,6 +165,13 @@ class ConnectedBox(unittest.TestCase):
         box.reads('-,0,stable', f'{A.lower()},900,stable')
         self.shows(box, status='HOLD', name='Job 14283', words='Inspection hold')
         self.assertEqual(box.recorded[3:], [('job.presented', A, None, None, None), ('weight.read', A, 900, 900, 0)])
+        self.server.down = True
+        self.shows(box, status='HOLD', confirmed=False)  # still a hold
+        self.assertRegex(box.view['words'], r'^Inspection hold\. Last answer at \d\d:\d\d\.$')
+        self.until(lambda: any(line.startswith('HOLD  |  NOT CONFIRMED  |  Box') for line in box.said), 'NOT CONFIRMED is not beside it')
+        self.server.answers[A] = ('not_confirmed', 'Job 14283', 'Not known now.')
+        self.server.down = False
+        self.shows(box, 40, status='HOLD', answer='not_confirmed')
         self.server.answers[A] = ('ready', 'Job 14283', 'Cut the frame rails')
         self.shows(box, status='READY')
         self.server.down = True
@@ -234,7 +241,7 @@ class ConnectedBox(unittest.TestCase):
 
     def test_long_words_leave_the_status_first(self):
         import connected
-        view = {'status': 'HOLD', 'box': B, 'name': 'Job ' + 'W' * 200, 'words': 'x' * 200, 'net_g': 660, 'scale': 'STEADY', 'connection': 'NO ANSWER'}
+        view = {'status': 'HOLD', 'confirmed': True, 'box': B, 'name': 'Job ' + 'W' * 200, 'words': 'x' * 200, 'net_g': 660, 'scale': 'STEADY', 'connection': 'NO ANSWER'}
         self.assertTrue(connected.line(view).startswith('HOLD  |  Box 01020306  |  Job WW'))
 
 

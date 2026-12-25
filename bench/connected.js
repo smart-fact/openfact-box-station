@@ -1,6 +1,6 @@
 /* The box station's page while a server decides. The box, the scale and the reader are simulated here, as on the page
    alone; every job and every answer is the server's. scale.cjs decides what is recorded. Nothing is counted. */
-import {connection,shown,cut} from './connect.cjs'
+import {connection,shown,holds,cut} from './connect.cjs'
 import {scale} from './scale.cjs'
 const $=id=>document.getElementById(id)
 const CONDITIONS=['Steady','Moving','Tag not read']
@@ -22,12 +22,13 @@ function grams_of(text){
 export function connected({redraw,idle}){
  let load={...NOTHING},rules=null,save=()=>{},weighed=null,trouble='',drawn='',state=null,again=0
  const asking=new Map()
+ let holding=holds()
  const link=connection({kind:'box-station',name:'Box station',changed:draw,async opened(station,memory){
   const kept=await memory.get()||{}
   let saving=Promise.resolve(),scales=kept.scale
   save=()=>{const value=structuredClone({load,scale:scales});saving=saving.then(()=>memory.put(value)).catch(e=>{trouble=e.message})}
-  load={...NOTHING,...kept.load};weighed=state=null;trouble='';asking.clear()
-  rules=scale({kept:scales,save(now){scales=now;save()},clear:()=>station.clear(),
+  load={...NOTHING,...kept.load};weighed=state=null;trouble='';asking.clear();holding=holds()
+  rules=scale({kept:scales,save(now){scales=now;save()},clear(){holding=holds();station.clear()},
    record:(type,tag,weights)=>station.record(type,{code:tag&&{kind:'tag',value:tag},data:weights||{}}).then(()=>true,()=>false), // the page says why, and it is tried again
    ask(value){
     asking.set(value,(asking.get(value)||0)+1)
@@ -47,13 +48,13 @@ export function connected({redraw,idle}){
   if(mine===rules){weighed=made;draw()}
  }
  function read(){
-  const [box,gross,settled]=reading(),s=link.station.state(),row={box,name:'',words:'',tone:'other',lines:[],answer:null,confirmed:false,job:null}
+  const [box,gross,settled]=reading(),s=link.station.state(),row={box,name:'',words:'',tone:'other',unsure:false,lines:[],answer:null,confirmed:false,job:null}
   const fits=weighed&&weighed.box===box&&weighed.gross_g===gross&&(settled==='moving')===(weighed.scale==='SETTLING')
   Object.assign(row,fits&&s.state==='active'?weighed:{gross_g:gross,tare_g:null,net_g:null,scale:s.state==='active'?'':'NOT RECORDED'})
   if(box==='-')return {...row,status:'NO BOX',scale:'NO BOX'}
   if(box==='?')return {...row,status:'TAG NOT READ',tone:'warn'}
-  const view=link.station.answer()
-  return {...row,...shown(view&&view.code.value===box?view:{code:{value:box}},asking.get(box)>0)}
+  const answer=link.station.answer(),code={kind:'tag',value:box},view=answer?.code.value===box?answer:{code,answer:null}
+  return {...row,...shown(view,asking.get(box)>0,holding.see(code,view))}
  }
 
  function fill(){
@@ -90,7 +91,7 @@ export function connected({redraw,idle}){
   const s=link.station?.state(),open=Boolean(s)&&s.state!=='waiting'
   document.querySelectorAll('#served input,#served select,#served button').forEach(e=>e.disabled=!open)
   if(!open){
-   $('state').textContent='';$('details').textContent=''
+   $('sure').hidden=true;$('state').textContent='';$('details').textContent=''
    for(const id of ['net','gross','tared','scale'])$(id).textContent='–'
    $('message').textContent=s?'Waiting for approval at the server. Fingerprint '+s.fingerprint:link.trouble||'Opening.'
    return redraw()
@@ -99,7 +100,7 @@ export function connected({redraw,idle}){
   $('tag').disabled=load.on;$('condition').disabled=!load.on
   $('put').textContent=load.on?'Take the box off':'Put the box on'
   $('confirm').disabled=!load.on||load.condition!=='Steady'
-  $('state').textContent=r.status;$('state').className=r.tone
+  $('state').textContent=r.status;$('state').className=r.tone;$('sure').hidden=!(r.unsure&&r.tone==='held')
   $('details').textContent=[r.name,r.box.length>1&&r.name!==r.box&&'Tag '+r.box,s.place?s.place.bench+' · '+s.place.site:'No place yet'].filter(Boolean).join(' · ')
   $('net').textContent=r.net_g<0?'–':grams(r.net_g);$('gross').textContent=grams(r.gross_g);$('tared').textContent=grams(r.tare_g);$('scale').textContent=r.scale||'–'
   $('message').textContent=trouble||(s.state==='revoked'?'The server revoked this station. Nothing more is recorded.':r.scale==='CHECK TARE'?'The box weighs less than its tare. Confirm the tare again with the box empty.':r.words||(r.status==='TAG NOT READ'?'The scale has a box, and its tag is not read.':r.status==='NO BOX'?'Put a box on the scale: enter its tag and its weight.':''))

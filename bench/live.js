@@ -90,7 +90,7 @@ async function start(){
   const panel=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}))
   panel.position.set(x,y,z);parent.add(panel)
   /* While a server decides, text is cut and not squeezed. Hold is dark, and what is not confirmed is hatched. */
-  function served(a,b,tone=''){
+  function served(a,b,tone='',unsure=false){
    const w=c.width,h=c.height,middle=h*.75,width=t=>ctx.measureText(t).width
    ctx.fillStyle='#f8f7ef';ctx.fillRect(0,0,w,h);ctx.textBaseline='middle';ctx.textAlign='center'
    if(tone){ctx.fillStyle={ready:'#a9dcc4',held:'#13191f',warn:'#ff6957'}[tone]||'#f8f7ef';ctx.fillRect(0,h/2,w,h/2)}
@@ -103,7 +103,11 @@ async function start(){
    ctx.font='bold 76px Arial';b=cut(b,740,width)
    if(tone==='unsure'&&b){ctx.fillStyle='#f8f7ef';ctx.fillRect(w/2-width(b)/2-14,h*.58,width(b)+28,h*.34);ctx.fillStyle='#13191f'}
    if(tone==='held')ctx.fillStyle='white'
-   ctx.fillText(b,w/2,middle);tex.needsUpdate=true
+   if(tone==='held'&&unsure){ // a hold that could not be confirmed since
+    ctx.fillText(b,130,middle);ctx.fillStyle='#f8f7ef';ctx.fillRect(255,h*.6,w-285,h*.3)
+    ctx.fillStyle='#13191f';ctx.font='bold 56px Arial';ctx.fillText('NOT CONFIRMED',255+(w-285)/2,middle,w-305)
+   }else ctx.fillText(b,w/2,middle)
+   tex.needsUpdate=true
   }
   return Object.assign((a,b,colour='#f8f7ef')=>{
    ctx.fillStyle='#f8f7ef';ctx.fillRect(0,0,c.width,c.height)
@@ -134,7 +138,7 @@ async function start(){
   tote.visible=Boolean(r&&!r.waiting&&r.box!=='-');parts.forEach(part=>part.visible=false)
   label.served(r?.box==='?'?'?':r?.box||'','')
   if(!r||r.waiting){left.served(r?'WAITING':'OPENING',r?'FOR APPROVAL':'');right.served(r?r.waiting.slice(0,9):'',r?r.waiting.slice(10):'');return draw()}
-  left.served(r.name||(r.box==='?'?'BOX':'BOX STATION'),r.status,r.tone)
+  left.served(r.name||(r.box==='?'?'BOX':'BOX STATION'),r.status,r.tone,r.unsure)
   right.served(r.net_g===null||r.net_g<0?'–':(r.net_g/1000).toFixed(3)+' kg',r.scale)
   draw()
  }

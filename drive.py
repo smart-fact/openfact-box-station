@@ -52,9 +52,9 @@ def enrol(code):
 
 def present(code, bay):
     if bay is not None:
-        return {'error': 'this station has no bays'}
+        return {'cannot': 'this station has no bays'}
     if code['kind'] != 'tag':
-        return {'error': 'this station cannot read a barcode'}
+        return {'cannot': 'this station cannot read a barcode'}
     before = len(recorded)
     os.write(readings, f'-,0,stable\n{code["value"]},1520,moving\n'.encode())
     return until(lambda: any(e['type'] == 'job.presented' and e['code'] == code for e in recorded[before:]))
@@ -62,7 +62,7 @@ def present(code, bay):
 
 def look(bay):
     if bay is not None:
-        return {'error': 'this station has no bays'}
+        return {'cannot': 'this station has no bays'}
     return {**{k: view.get(k) for k in ('state', 'fingerprint', 'waiting', 'refused', 'answer', 'job', 'confirmed', 'status')}, 'person': None}
 
 
@@ -71,7 +71,7 @@ def obey():
         asked = json.loads(line)
         do = asked.pop('do')
         can = {'enrol': enrol, 'present': present, 'look': look}.get(do)
-        print(json.dumps(can(**asked) if can else {'error': 'this station cannot ' + do}), file=answers, flush=True)
+        print(json.dumps(can(**asked) if can else {'cannot': 'this station cannot ' + do}), file=answers, flush=True)
     os._exit(0)
 
 

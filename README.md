@@ -59,6 +59,7 @@ What the station records:
 ### When the connection goes
 
 - The station says NOT CONFIRMED as soon as the last answer is no longer valid, with what that answer was and its time. READY never stays, also not after a restart.
+- A hold stays HOLD, with NOT CONFIRMED beside it, until the server confirms something else or the box leaves. After a restart without the server the station says NOT CONFIRMED.
 - It goes on weighing. Every event is written to the store first and sent when the server answers again. The station says how many wait.
 - When the file or the standard input ends, the program takes up to ten seconds to send what is left. What it could not send is kept for the next run, and it says so.
 
@@ -86,7 +87,7 @@ It prints a line of JSON for each change of what it shows (`state`, `connection`
 | `put(tag, grams, condition)`, `take_off()` | Puts a box with this tag and gross weight on the scale; takes it off |
 | `weigh(grams)`, `tare()` | Changes the gross weight; confirms the box as empty |
 | `condition(name)` | `Steady`, `Moving` or `Tag not read` |
-| `look()` | What the page shows: `state`, `fingerprint`, `waiting`, `refused`, `sent`, `box`, `status`, `name`, `words`, `answer`, `confirmed`, `job`, `gross_g`, `tare_g`, `net_g` and `scale` |
+| `look()` | What the page shows: `state`, `fingerprint`, `waiting`, `refused`, `sent`, `box`, `status`, `unsure`, `name`, `words`, `answer`, `confirmed`, `job`, `gross_g`, `tare_g`, `net_g` and `scale` |
 | `network(false)`, `network(true)` | Pulls this page's network cable, and puts it back |
 | `waiting()`, `refused()`, `clear_refused(id)` | The events themselves |
 
@@ -99,15 +100,17 @@ node test-same.cjs
 node bench/test-scale.cjs
 python3 check_connected.py
 CHROME=/path/to/chrome node bench/test-page.cjs
-node connection-tests.cjs ../openfact-core/station/check.cjs "python3 drive.py" \
-  "two bays at once, one held and the other ready" \
-  "a tag put on a job, refused while it is in use, and replaced" "work by a person, and a finish without one never sent"
-CHROME=/path/to/chrome node connection-tests.cjs ../openfact-core/station/check.cjs "node bench/drive.cjs" \
-  "two bays at once, one held and the other ready" \
-  "a tag put on a job, refused while it is in use, and replaced" "work by a person, and a finish without one never sent"
+node ../openfact-core/station/check.cjs --driver "python3 drive.py" \
+  --leave-out "two bays at once, one held and the other ready" \
+  --leave-out "a tag put on a job, refused while it is in use, and replaced" \
+  --leave-out "work by a person, and a finish without one never sent"
+CHROME=/path/to/chrome node ../openfact-core/station/check.cjs --driver "node bench/drive.cjs" \
+  --leave-out "two bays at once, one held and the other ready" \
+  --leave-out "a tag put on a job, refused while it is in use, and replaced" \
+  --leave-out "work by a person, and a finish without one never sent"
 ```
 
-The last two run the protocol's connection tests. They leave out three cases, because a box station has no bays and nobody signs in at it. `scale.json` holds the cases for what is recorded, for the program and the page alike. client.cjs and client.py are copies of those in openfact-core. connect.py is the same in the clipboard dock, and connect.cjs, browser.cjs and connection-tests.cjs are the same in the three station repositories.
+The last two run the protocol's connection tests. They leave out three cases, because a box station has no bays and nobody signs in at it. `scale.json` holds the cases for what is recorded, for the program and the page alike. client.cjs and client.py are copies of those in openfact-core. connect.py is the same in the clipboard dock, and connect.cjs and browser.cjs are the same in the three station repositories.
 
 ## Rebuild the offline simulator
 

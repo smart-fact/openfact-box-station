@@ -13,14 +13,14 @@ async function main(server,folder){
  await obey({
   enrol:({code})=>call(tab,'connect',{server,code}),
   async present({code,bay}){
-   if(bay!==null)return {error:'this station has no bays'}
-   if(code.kind!=='tag')return {error:'this station cannot read a barcode'}
+   if(bay!==null)return {cannot:'this station has no bays'}
+   if(code.kind!=='tag')return {cannot:'this station cannot read a barcode'}
    const before=await events()
    await call(tab,'put',code.value,1520,'Moving') // a steady weight is an event of its own
    for(let i=0;i<100;i++,await wait(100))if(await events()>before)return {}
    return {error:'the box station did not record it'}
   },
-  look:({bay})=>bay===null?call(tab,'look'):{error:'this station has no bays'}
+  look:({bay})=>bay===null?call(tab,'look'):{cannot:'this station has no bays'}
  })
 }
 main(...process.argv.slice(2))

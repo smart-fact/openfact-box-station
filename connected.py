@@ -64,7 +64,7 @@ def line(view):
     weight = '' if view['box'] == '-' else view['scale'] if view['net_g'] is None or view['net_g'] < 0 else f'{view["net_g"]} g net'
     box = '' if view['box'] in ('-', '?') else f'Box {view["box"]}'
     name = view['name'] if view['name'] != view['box'] else ''
-    return '  |  '.join(filter(None, [view['status'], box, name, weight, view['words'], '' if view['connection'] == 'CONNECTED' else view['connection']]))
+    return '  |  '.join(filter(None, [view['status'], 'NOT CONFIRMED' if view['status'] == 'HOLD' and not view['confirmed'] else '', box, name, weight, view['words'], '' if view['connection'] == 'CONNECTED' else view['connection']]))
 
 
 def main(args, source):
@@ -104,9 +104,8 @@ def main(args, source):
         kept = json.loads(where.read_text())
     except (OSError, ValueError):
         kept = None
-    scale = Scale(record, lambda tag: asker.ask({'kind': 'tag', 'value': tag}), station.clear, kept, save)
-    # Nobody has approved a station in the second after its code was used, so its first call can wait that long.
-    threading.Timer(1 if station.state()['state'] == 'waiting' else 0, station.start).start()
+    scale = Scale(record, lambda tag: asker.ask({'kind': 'tag', 'value': tag}), asker.clear, kept, save)
+    station.start()
     threading.Thread(target=readings, args=(source, rows), daemon=True).start()
     row = ('-', 0, 'stable')
     weighed, said, before, ended, again = shown(row, None), None, None, None, 0
