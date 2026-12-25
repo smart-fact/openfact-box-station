@@ -1,27 +1,54 @@
 # OpenFACT | Box station
 
-A proposed USB-powered base identifies a tote, applies its tare and estimates how many identical parts it holds. This repository contains a calculation example only. The load platform, RFID placement, display, CAD and firmware are still to be developed.
+[Try the interactive station](https://openfact.co.uk/assets/lab/box.html) · [Article](article/feature.md) · [Print the bench sheet](article/record.html) · [Parts estimate](https://openfact.co.uk/parts/)
 
-## Try box 007
+Estimate a count from the settled weight of a known tote. The example uses synthetic readings and two sample jobs. The 3D study and dual e-paper previews illustrate a USB-powered station. Physical load paths, power, reader placement and display interfaces still need validation.
 
-Run with Python 3.9 or newer. No packages or hardware are required.
+## Run on Raspberry Pi OS or a desktop
+
+Use Python 3.9 or newer. No external packages or network connection are needed for these commands.
 
 ```sh
-python3 count.py 880 960 904
 python3 -m unittest
+python3 count.py 880 960 904
+python3 station.py trial.csv > run.csv
+diff article/results.csv run.csv
+python3 station.py - < trial.csv
 ```
 
-The first two readings represent 11 and 12 brackets. The third prints CHECK because it falls outside the example tolerance of 5 g. To change the part mass and tolerance, try `python3 count.py --unit 50 --tolerance 3 100 104`.
+The single-reading example takes net grams. It returns 11, 12 and CHECK. The station replay takes gross grams above the zeroed deck. Keep leading zeroes on box IDs when editing CSV files. The two replay commands should yield identical data.
 
-## Bench plan
+## Supply your own observations
 
-1. Check the full load including the deck and box against sensor capacity. Route all forces through the cell and leave cables slack.
-2. Test zero and reference masses at the centre and corners. Identify the tote and measure its empty tare.
-3. Weigh a counted batch of identical parts. Repeat across batches and measure drift before choosing a tolerance.
-4. Compare settled readings only for the same identified box. Stop if identity changes or weight is unstable. A mass match alone cannot establish which parts were added or removed.
+Provide a CSV header of `box,gross_g,state` and one observation per line. Use `007` or `008` from [profiles.json](profiles.json), `-` for no box or `?` for unknown identity. Only a known ID enables counting. Unknown IDs are redacted in output. Supply non-negative integer grams and one of these states.
 
-[Illustrated concept](https://openfact.co.uk/box-station/) · [Prototype parts estimate](https://openfact.co.uk/parts/)
+| State | Meaning |
+| --- | --- |
+| stable | Use the configured tare and check the residual against the sample tolerance. |
+| moving | Show SETTLING and withhold the count. |
+| empty | The operator has confirmed a stable, empty tote. Replace its tare for this session and start a new reference. |
 
-## Release status
+Pass a filename or use `python3 station.py -` to read standard input. Identity and stability must come from the operator or an upstream adapter. The Python example includes no GPIO, RFID, ADC or display drivers. Never flag a loaded tote as empty. A changed or missing identity clears the comparison. For the same tote the change is relative to the last accepted net mass. A dash in the browser or blank CSV field means the comparison is unavailable.
 
-Local development material. No open licence has been assigned yet. [OpenFACT project guide](https://openfact.co.uk/)
+The browser uses the two supplied profiles and a 24-position illustrative tray. Select a different tote to change the part mass and target. The browser, replay and quick calculator are independent. Do not use these examples to release kits or operate machinery.
+
+## Rebuild the offline simulator
+
+The bundled HTML is available on the website. To build from the repository root with Python 3 and Node.js, run
+
+```sh
+npm install --prefix bench --no-save three@0.180.0 esbuild@0.25.10
+python3 bench/build.py
+```
+
+Open `bench/dist/index.html` in a recent WebGL 2 browser. It embeds the model, profiles and Three.js with its licence. Export your CSV before resetting or leaving.
+
+## Assembly study
+
+[Assembled view](cad/renders/station.png) · [Exploded view](cad/renders/exploded.png)
+
+The STEP solids in `cad/models` use millimetres. The GLB models include added labels and illustrative leads. The deck and tote are separated vertically in the exploded view. The 400 × 300 mm design is a layout study. Module shapes and part masses are illustrative. Mounting details and tolerances are incomplete. Do not fabricate directly.
+
+To regenerate, run `python3 cad/source/model.py` with CadQuery 2.6.1 and then `python3 cad/source/studio.py 1900 station exploded` with bpy 4.3. Adjust the macOS Arial paths in studio.py for other environments.
+
+No open licence has been assigned to the project yet. Third-party components retain their own licences.
