@@ -46,7 +46,8 @@ test('a connected station shows what the server says, records each steady weight
  assert.equal((await go('put',B,1.5)).error,'Enter the weight in whole grams.')
  // As a person does it.
  await tab.run(`(document.querySelector('#tag').value='01:02:03:06',document.querySelector('#grams').value='640',document.querySelector('#put').click())`)
- assert.deepEqual((({status,name,net_g,tare_g,scale})=>[status,name,net_g,tare_g,scale])(await shows('READY')),['READY','Job 14284',640,0,'STEADY'])
+ await shows('READY');await until(async()=>(await go('look')).scale==='STEADY','the weight is not kept') // the answer may come before the event is on the disk
+ assert.deepEqual((({status,name,net_g,tare_g,scale})=>[status,name,net_g,tare_g,scale])(await go('look')),['READY','Job 14284',640,0,'STEADY'])
  await tab.run(`document.querySelector('#confirm').click()`);await until(async()=>(await go('look')).tare_g===640,'the tare is not shown')
  await go('condition','Moving');assert.deepEqual((({net_g,scale})=>[net_g,scale])(await go('weigh',1700)),[null,'SETTLING'])
  await go('weigh',1760);await go('condition','Steady');assert.equal((await go('look')).net_g,1120)
@@ -75,7 +76,8 @@ test('without the server nothing is ready, also after a reload, and nothing is l
  await go('weigh',1900);await until(async()=>(await go('look')).waiting===1,'the weight was not kept')
  await picture('box-page-not-confirmed');await picture('box-page-not-confirmed-phone',PHONE)
  s.silent=true;s.batch=()=>s.refuse(503,'unavailable','Not now.')
- await tab.reload();const after=await shows('NOT CONFIRMED');await wait(800)
+ await tab.reload();await until(async()=>(await go('look').catch(()=>({}))).state==='active','the station is not open again')
+ const after=await shows('NOT CONFIRMED');await wait(800)
  assert.deepEqual([(await go('look')).net_g,after.confirmed],[1260,false])
  assert.doesNotMatch(await text(),/READY/)
  s.silent=false;s.batch=null
