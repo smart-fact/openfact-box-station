@@ -4,6 +4,14 @@
 
 Estimate a count from the settled weight of a known tote. The example uses synthetic readings and two sample jobs. The 3D study and dual e-paper previews illustrate a USB-powered station. Physical load paths, power, reader placement and display interfaces still need validation.
 
+## Shared display option
+
+[Try the box display](https://openfact.co.uk/assets/lab/display.html?station=box) · [Drivers and dimensions in OpenFACT Core](https://github.com/smart-fact/openfact-core/tree/main/display)
+
+The compact proposal pairs one U218 with a landscape WAV-12956. The browser starts with 960 g net in tote 007. Add 80 g to reach 13 parts, then add 24 g to see the count withheld. Reset restores 12 parts. The display simulates a stable reading after a short delay. The existing dual-screen CAD remains a separate study.
+
+Mount the display on the stationary base, clear of the load path. A physical scale adapter, a revised mount and calibration are still required. The [Pico dock example](https://github.com/smart-fact/openfact-clipboard-dock/tree/main/Pico) demonstrates the shared drivers with RFID inputs.
+
 ## Run on Raspberry Pi OS or a desktop
 
 Use Python 3.9 or newer. No external packages or network connection are needed for these commands.
