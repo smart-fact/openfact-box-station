@@ -1,5 +1,9 @@
 # OpenFACT | Box station
 
+## Core mounting
+
+Reuse the [OpenFACT Core face and rear mount](https://github.com/smart-fact/openfact-core/tree/main/cad) on the stationary frame. Keep cable loops and fixings clear of the loaded deck. Run [Core diagnostics](https://openfact.co.uk/core/) before adding the scale. The compact box display remains a simulation. The Python replay below does not run on Core and there is no scale profile yet.
+
 [Try the interactive station](https://openfact.co.uk/assets/lab/box.html) · [Article](article/feature.md) · [Print the bench sheet](article/record.html) · [Parts estimate](https://openfact.co.uk/parts/)
 
 Estimate a count from the settled weight of a known tote. The example uses synthetic readings and two sample jobs. The 3D study and dual e-paper previews illustrate a USB-powered station. Physical load paths, power, reader placement and display interfaces still need validation.
