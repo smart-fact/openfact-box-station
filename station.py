@@ -4,6 +4,7 @@ import csv
 import json
 import sys
 from pathlib import Path
+import connect
 from count import estimate
 
 ROOT = Path(__file__).resolve().parent
@@ -67,15 +68,26 @@ def replay(stream, output):
             raise ValueError(f'Line {line} - {exc}') from exc
 
 
-if __name__ == '__main__':
+def main(given=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('source', nargs='?', default=str(ROOT / 'trial.csv'))
-    args = parser.parse_args()
+    connect.options(parser, 'box-station')
+    args = parser.parse_args(given)
+    if args.server:
+        import connected
+        process = connected.main
+    else:
+        def process(_, source):
+            replay(source, sys.stdout)
     try:
         if args.source == '-':
-            replay(sys.stdin, sys.stdout)
+            process(args, sys.stdin)
         else:
             with open(args.source, newline='', encoding='utf-8-sig') as source:
-                replay(source, sys.stdout)
+                process(args, source)
     except (OSError, ValueError) as err:
         parser.error(str(err))
+
+
+if __name__ == '__main__':
+    main()

@@ -2,8 +2,11 @@ import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+import {connected,cut} from './connected.js'
 const $=id=>document.getElementById(id), profiles=models.profiles
 let amounts,tares,previous,current,history,expanded=false,render=()=>{},home=()=>{}
+// A server is something a person chooses. Then connected.js reads the box and decides what is shown.
+const server=connected({redraw:()=>render(),idle(){reset()}})
 function reset(){
  amounts={'007':11,'008':8};tares={'007':640,'008':590}
  previous=null;history=[];expanded=false;$('lift').textContent='Explode view'
@@ -57,7 +60,7 @@ $('save').onclick=()=>{
  const csv=['box,job,gross_g,tare_g,net_g,parts,target,change_g,status',...history.slice().reverse().map(a=>a.join(','))].join('\r\n')
  const a=document.createElement('a');a.download='box-trial.csv';a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
-reset()
+if(server.on)server.start();else reset()
 async function start(){
  const viewer=document.querySelector('main'),renderer=new T.WebGLRenderer({alpha:true,antialias:true})
  viewer.append(renderer.domElement);renderer.setPixelRatio(Math.min(devicePixelRatio,2))
@@ -86,13 +89,33 @@ async function start(){
   const ctx=c.getContext('2d'),tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
   const panel=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tex}))
   panel.position.set(x,y,z);parent.add(panel)
-  return (a,b,colour='#f8f7ef')=>{
+  /* While a server decides, text is cut and not squeezed. Hold is dark, and what is not confirmed is hatched. */
+  function served(a,b,tone='',unsure=false){
+   const w=c.width,h=c.height,middle=h*.75,width=t=>ctx.measureText(t).width
+   ctx.fillStyle='#f8f7ef';ctx.fillRect(0,0,w,h);ctx.textBaseline='middle';ctx.textAlign='center'
+   if(tone){ctx.fillStyle={ready:'#a9dcc4',held:'#13191f',warn:'#ff6957'}[tone]||'#f8f7ef';ctx.fillRect(0,h/2,w,h/2)}
+   if(tone==='unsure'){
+    ctx.save();ctx.beginPath();ctx.rect(0,h/2,w,h/2);ctx.clip();ctx.strokeStyle='#13191f';ctx.lineWidth=5;ctx.beginPath()
+    for(let x=-h/2;x<w;x+=26){ctx.moveTo(x,h);ctx.lineTo(x+h/2,h/2)}
+    ctx.stroke();ctx.restore()
+   }
+   ctx.fillStyle='#13191f';ctx.font='bold 84px Arial';ctx.fillText(cut(a,740,width),w/2,h*.26)
+   ctx.font='bold 76px Arial';b=cut(b,740,width)
+   if(tone==='unsure'&&b){ctx.fillStyle='#f8f7ef';ctx.fillRect(w/2-width(b)/2-14,h*.58,width(b)+28,h*.34);ctx.fillStyle='#13191f'}
+   if(tone==='held')ctx.fillStyle='white'
+   if(tone==='held'&&unsure){ // a hold that could not be confirmed since
+    ctx.fillText(b,130,middle);ctx.fillStyle='#f8f7ef';ctx.fillRect(255,h*.6,w-285,h*.3)
+    ctx.fillStyle='#13191f';ctx.font='bold 56px Arial';ctx.fillText('NOT CONFIRMED',255+(w-285)/2,middle,w-305)
+   }else ctx.fillText(b,w/2,middle)
+   tex.needsUpdate=true
+  }
+  return Object.assign((a,b,colour='#f8f7ef')=>{
    ctx.fillStyle='#f8f7ef';ctx.fillRect(0,0,c.width,c.height)
    ctx.fillStyle=colour;ctx.fillRect(0,c.height/2,c.width,c.height/2)
    ctx.fillStyle='#13191f';ctx.textBaseline='middle';ctx.textAlign='center'
    ctx.font='bold 98px Arial';ctx.fillText(a,396,c.height*.26,740)
    ctx.font='bold 76px Arial';ctx.fillText(b,396,c.height*.76,740);tex.needsUpdate=true
-  }
+  },{served})
  }
  const label=panel(tote,0,.168,.1425,.098,.044),left=panel(model,-.103,.058,.153,.139,.04774),right=panel(model,.055,.058,.153,.139,.04774)
  const draw=()=>renderer.render(scene,camera)
@@ -110,7 +133,17 @@ async function start(){
  }
  $('home').onclick=home;controls.addEventListener('change',draw);new ResizeObserver(resize).observe(viewer)
  $('lift').onclick=()=>{expanded=!expanded;$('lift').textContent=expanded?'Assemble':'Explode view';home();render()}
+ /* The server's name for the job and its status. The scale's own words are on the display beside it. */
+ function served(r){
+  tote.visible=Boolean(r&&!r.waiting&&r.box!=='-');parts.forEach(part=>part.visible=false)
+  label.served(r?.box==='?'?'?':r?.box||'','')
+  if(!r||r.waiting){left.served(r?'WAITING':'OPENING',r?'FOR APPROVAL':'');right.served(r?r.waiting.slice(0,9):'',r?r.waiting.slice(10):'');return draw()}
+  left.served(r.name||(r.box==='?'?'BOX':'BOX STATION'),r.status,r.tone,r.unsure)
+  right.served(r.net_g===null||r.net_g<0?'–':(r.net_g/1000).toFixed(3)+' kg',r.scale)
+  draw()
+ }
  render=()=>{
+  if(server.on){tote.position.y=expanded?.211:0;deck.position.y=expanded?.124:0;return served(server.scene())}
   const {id,p,n,status,qty,net,delta}=current
   tote.visible=id!=='-';tote.position.y=expanded?.211:0;deck.position.y=expanded?.124:0
   parts.forEach((part,i)=>part.visible=i<n)
