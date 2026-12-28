@@ -143,4 +143,6 @@ The STEP solids in `cad/models` use millimetres. The GLB models include added la
 
 To regenerate, run `python3 cad/source/model.py` with CadQuery 2.6.1 and then `python3 cad/source/studio.py 1900 station exploded` with bpy 4.3. Adjust the macOS Arial paths in studio.py for other environments.
 
-No open licence has been assigned to the project yet. Third-party components retain their own licences.
+## Licence
+
+Software is under the Apache License 2.0 and hardware designs under CERN-OHL-P-2.0. [LICENSING.md](LICENSING.md) says which covers what, and whose the other parts are. This is experimental work and comes without a warranty. [OpenFACT project guide](https://openfact.co.uk/)
